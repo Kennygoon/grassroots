@@ -3,15 +3,15 @@
 <meta name="robots" content="noindex,nofollow"><title>게시판 관리</title>
 <link rel="icon" href="assets/logo-mark.png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="board.css"></head><body>
+<link rel="stylesheet" href="board.css?v=2"></head><body>
 <header><div class="wrap"><a class="logo" href="./"><img src="assets/logo-mark.png" alt=""><b>게시판 관리</b></a>
 <nav><a href="board.html">자유게시판</a><a href="#" id="out" hidden>로그아웃</a></nav></div></header>
 <main><div class="wrap" id="app"></div></main>
-<script src="board.js"></script>
+<script src="board.js?v=2"></script>
 <script>
 const app = document.getElementById("app"), out = document.getElementById("out"), KEY = "board_admin";
 let token = null, tab = "pending"; try { token = sessionStorage.getItem(KEY); } catch (e) {}
-const TABS = { pending: "승인 대기", approved: "공개", rejected: "반려" };
+const TABS = { pending: "확인 대기", approved: "공개", rejected: "반려" };
 function setToken(t) { token = t; try { t ? sessionStorage.setItem(KEY, t) : sessionStorage.removeItem(KEY); } catch (e) {} }
 function login(msg) {
   out.hidden = true;
@@ -36,7 +36,7 @@ async function load() {
   if (my !== turn) return;
   if (!d.ok) { setToken(null); return login(d.error); }
   out.hidden = false;
-  app.replaceChildren(h("div", { class: "top" }, h("h1", {}, "글·댓글 승인"), h("button", { class: "btn line sm", onclick: load }, "새로고침")),
+  app.replaceChildren(h("div", { class: "top" }, h("h1", {}, "글·댓글 관리"), h("button", { class: "btn line sm", onclick: load }, "새로고침")),
     h("div", { class: "acts" }, Object.entries(TABS).map(([k, n]) => h("button", { class: "btn sm" + (k === tab ? "" : " line"), "aria-pressed": String(k === tab), onclick: () => { tab = k; load(); } }, n + " " + d.counts[k]))),
     h("div", { class: "list" }, d.items.length ? d.items.map(item) : h("p", { class: "meta", style: "padding:28px 0" }, "해당하는 글이 없습니다.")),
     d.items.length >= 200 ? h("p", { class: "meta" }, "최근 200건까지만 표시합니다.") : "");
@@ -47,7 +47,7 @@ function item(i) {
   const why = h("input", { placeholder: "반려 사유 (작성자에게 표시, 선택)", maxlength: 300, "aria-label": "반려 사유" });
   return h("div", { class: "cm" },
     h("div", { class: "acts", style: "margin:0 0 6px" }, h("span", { class: "tag" }, i.kind === "post" ? "글 " + i.id + "번" : "댓글"), h("span", { class: "meta" }, i.nickname + " · " + day(i.created_at, true))),
-    h("strong", {}, i.kind === "post" ? i.title : "원글: " + i.title), h("p", { class: "x" }, i.body), i.reason ? h("p", { class: "meta" }, "반려 사유: " + i.reason) : null,
+    h("strong", {}, i.kind === "post" ? i.title : "원글: " + i.title), h("p", { class: "x" }, i.body), i.flag ? h("p", { class: "meta" }, "자동 보류: " + i.flag) : null, i.reason ? h("p", { class: "meta" }, "반려 사유: " + i.reason) : null,
     i.status !== "rejected" ? h("div", { style: "max-width:460px" }, why) : null, err,
     h("div", { class: "acts" }, i.status !== "approved" ? h("button", { class: "btn sm", onclick: set("approved") }, "승인") : null,
       i.status !== "rejected" ? h("button", { class: "btn line sm", onclick: set("rejected", () => why.value) }, i.status === "approved" ? "공개 중단" : "반려") : null,

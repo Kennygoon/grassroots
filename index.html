@@ -151,7 +151,7 @@
   <section id="board" style="scroll-margin-top:62px;padding:clamp(44px,7vw,84px) 0">
     <div style="max-width:1040px;margin:0 auto;padding:0 clamp(20px,4vw,40px)">
       <h2 style="margin:0;font-family:'Noto Serif KR',serif;font-weight:700;font-size:clamp(24px,3.6vw,38px);line-height:1.3;letter-spacing:-0.02em">자유게시판</h2>
-      <p style="margin:16px 0 0;font-size:14.5px;line-height:1.8;color:#4C5F53;font-weight:300">누구나 의견을 남길 수 있습니다. 글과 댓글은 운영자 승인 후 공개됩니다.</p>
+      <p style="margin:16px 0 0;font-size:14.5px;line-height:1.8;color:#4C5F53;font-weight:300">누구나 의견을 남길 수 있습니다.</p>
       <div style="margin-top:clamp(28px,4vw,40px);border-top:1px solid rgba(27,50,39,0.16)">
         <sc-if value="{{ boardNote }}">
           <p style="margin:0;padding:20px 0;font-size:14.5px;color:#54685B;border-bottom:1px solid rgba(27,50,39,0.12)">{{ boardNote }}</p>
@@ -406,7 +406,19 @@ class Component extends DCLogic {
       .catch(() => this.setState({ boardError: true }));
   }
 
+  // 게시판에서 메뉴를 눌러 들어온 경우 해당 위치로 이동 (공지·게시판을 불러와 길이가 바뀌면 다시 맞춤)
+  goHash() {
+    const el = !this.moved && location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    if (el) el.scrollIntoView({ behavior: "instant" });
+  }
+  componentDidUpdate(p, s) {
+    if (s && (s.sheetList !== this.state.sheetList || s.boardList !== this.state.boardList || s.wide !== this.state.wide)) this.goHash();
+  }
+
   componentDidMount() {
+    this.stop = () => { this.moved = true; };
+    ["wheel", "touchstart", "keydown", "mousedown"].forEach(e => window.addEventListener(e, this.stop, { once: true, passive: true }));
+    setTimeout(() => this.goHash(), 0);
     this.fetchSheet();
     this.fetchBoard();
     this.onResize = () => {

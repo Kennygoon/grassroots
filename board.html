@@ -3,12 +3,13 @@
 <title>자유게시판 | 뿌리개혁시민연대</title>
 <link rel="icon" href="assets/logo-mark.png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="board.css"></head><body>
-<header><div class="wrap"><a class="logo" href="./"><img src="assets/logo-mark.png" alt=""><b>뿌리개혁시민연대</b></a>
-<nav><a href="./">홈페이지</a><a href="#/">자유게시판</a></nav></div></header>
+<link rel="stylesheet" href="board.css?v=2"></head><body>
+<header class="site"><div class="wrap"><a class="logo" href="./"><img src="assets/logo-mark.png" alt="뿌리개혁시민연대 로고"><span><small>국민권리회복을 위한</small><b>뿌리개혁시민연대</b></span></a>
+<nav aria-label="주 메뉴"><a href="./#problem">문제의식</a><a href="./#about">소개</a><a href="./#work">하는 일</a><a href="./#policy">정책 과제</a><a href="./#notice">활동 및 공지사항</a><a href="#/" class="on" aria-current="page">자유게시판</a><a href="./#sign">서명하기</a></nav>
+<a class="give" href="http://www.ihappynanum.com/Nanum/B/CNCHWZ44QB" target="_blank" rel="noopener" aria-label="ARS 후원전화 1866-3866">정기후원가입 1866-3866</a></div></header>
 <main><div class="wrap" id="app" aria-live="polite"></div></main>
 <footer><div class="wrap">글 삭제·권리침해 신고: <a href="mailto:grassroots202607@gmail.com">grassroots202607@gmail.com</a></div></footer>
-<script src="board.js"></script>
+<script src="board.js?v=2"></script>
 <script>
 const app = document.getElementById("app"), SIZE = 15;
 const show = (...k) => app.replaceChildren(...k.flat(Infinity).filter(Boolean));
@@ -16,7 +17,7 @@ const field = (label, el) => h("label", {}, label, el);
 const pwInput = (hint) => h("input", { type: "password", name: "pw", required: true, minlength: 6, maxlength: 50, autocomplete: "off", placeholder: hint || "" });
 const trap = () => h("div", { class: "hp", "aria-hidden": "true" }, h("input", { name: "website", tabindex: "-1", autocomplete: "off" }));
 const notice = () => h("div", { class: "note" },
-  h("p", {}, "운영자 승인 후 공개됩니다. 실명, 연락처, 업체명 등 다른 사람을 특정할 수 있는 정보와 확인되지 않은 의혹은 승인되지 않을 수 있습니다."),
+  h("p", {}, "글은 바로 공개됩니다. 성매매 광고·도박·코인·욕설 관련 표현이 있으면 운영자 확인 후 공개됩니다. 다른 사람의 실명·연락처나 확인되지 않은 의혹은 쓰지 말아 주세요. 운영자가 공개를 중단할 수 있습니다."),
   h("p", {}, "닉네임과 글은 삭제할 때까지 보관합니다. 비밀번호는 알아볼 수 없게 암호화하며, 도배 방지를 위해 접속 주소(IP)를 변환한 값을 저장하고 30일이 지나면 지웁니다."));
 
 let turn = 0;
@@ -41,7 +42,7 @@ async function viewList(page) {
   return [
     h("div", { class: "top" }, h("h1", {}, "자유게시판"), h("div", { class: "acts", style: "margin:0" },
       h("a", { class: "btn line", href: "#/mine" }, "내 글 확인"), h("a", { class: "btn", href: "#/write" }, "글쓰기"))),
-    h("p", { class: "sub" }, "누구나 의견을 남길 수 있습니다. 글과 댓글은 운영자 승인 후 공개됩니다."),
+    h("p", { class: "sub" }, "누구나 의견을 남길 수 있습니다."),
     h("div", { class: "list" }, d.items.length ? d.items.map(i => h("div", { class: "row" },
       h("span", { class: "t" }, h("a", { href: "#/post/" + i.id }, i.title), i.comments ? h("span", { class: "c" }, "댓글 " + i.comments) : null),
       h("span", { class: "meta" }, i.nickname), h("span", { class: "meta" }, day(i.created_at))))
@@ -53,7 +54,7 @@ async function viewList(page) {
 
 async function viewPost(id) {
   const d = id ? await api("board_get", { p_id: id }) : null;
-  if (!d) return [h("h1", {}, "글을 찾을 수 없습니다"), h("p", { class: "sub" }, "삭제되었거나 승인을 기다리는 글입니다."), h("div", { class: "acts" }, h("a", { class: "btn line", href: "#/" }, "목록으로"))];
+  if (!d) return [h("h1", {}, "글을 찾을 수 없습니다"), h("p", { class: "sub" }, "삭제되었거나 운영자 확인을 기다리는 글입니다."), h("div", { class: "acts" }, h("a", { class: "btn line", href: "#/" }, "목록으로"))];
   return [
     h("h1", {}, d.title), h("p", { class: "meta" }, d.nickname + " · " + day(d.created_at, true)),
     h("div", { class: "body" }, d.body),
@@ -75,8 +76,9 @@ function commentForm(post) {
   const f = h("form", { class: "short" }, h("div", { class: "two" }, field("닉네임", h("input", { name: "nick", required: true, maxlength: 20 })), field("비밀번호 (6자 이상)", pwInput())),
     field("댓글", h("textarea", { name: "body", required: true, minlength: 2, maxlength: 1000 })), trap(), notice(), err, h("div", { class: "acts" }, btn));
   f.addEventListener("submit", async e => { e.preventDefault(); const v = f.elements;
-    if (await run(btn, err, () => api("board_comment", { p_post: post, p_nickname: v.nick.value, p_body: v.body.value, p_pw: v.pw.value, p_hp: v.website.value })))
-      f.replaceChildren(h("div", { class: "note" }, "댓글이 접수되었습니다. 운영자 승인 후 공개됩니다.")); });
+    const r = await run(btn, err, () => api("board_comment", { p_post: post, p_nickname: v.nick.value, p_body: v.body.value, p_pw: v.pw.value, p_hp: v.website.value }));
+    if (r && r.status === "approved") route();
+    else if (r) f.replaceChildren(h("div", { class: "note" }, "댓글이 접수되었습니다. 운영자 확인 후 공개됩니다.")); });
   return f;
 }
 function viewWrite() {
@@ -86,7 +88,7 @@ function viewWrite() {
     trap(), notice(), err, h("div", { class: "acts" }, btn, h("a", { class: "btn line", href: "#/" }, "취소")));
   f.addEventListener("submit", async e => { e.preventDefault(); const v = f.elements;
     const r = await run(btn, err, () => api("board_write", { p_nickname: v.nick.value, p_title: v.title.value, p_body: v.body.value, p_pw: v.pw.value, p_hp: v.website.value }));
-    if (r) show(h("h1", {}, "글이 접수되었습니다"), h("p", { class: "sub" }, "접수번호는 ", h("strong", {}, String(r.id)), "번입니다. 접수번호와 비밀번호로 승인 여부를 확인하고 글을 수정하거나 삭제할 수 있으니 적어 두세요."),
+    if (r) show(h("h1", {}, r.status === "approved" ? "글이 공개되었습니다" : "글이 접수되었습니다"), h("p", { class: "sub" }, r.status === "approved" ? "" : "운영자 확인 후 공개됩니다. ", "접수번호는 ", h("strong", {}, String(r.id)), "번입니다. 접수번호와 비밀번호로 공개 여부를 확인하고 글을 수정하거나 삭제할 수 있으니 적어 두세요."),
       h("div", { class: "acts" }, h("a", { class: "btn", href: "#/" }, "목록으로"), h("a", { class: "btn line", href: "#/mine/" + r.id }, "내 글 확인"))); });
   return [h("h1", {}, "글쓰기"), f];
 }
@@ -95,21 +97,23 @@ function viewMine(id) {
   const f = h("form", {}, h("div", { class: "two" }, field("접수번호", h("input", { name: "id", required: true, inputmode: "numeric", pattern: "[0-9]{1,15}", value: /^\d+$/.test(id || "") ? id : "" })), field("비밀번호", pwInput())), err, h("div", { class: "acts" }, btn));
   f.addEventListener("submit", async e => { e.preventDefault(); const n = +f.elements.id.value, pw = f.elements.pw.value;
     const r = await run(btn, err, () => api("board_mine", { p_id: n, p_pw: pw })); if (r) show(ownPost(r.post, pw)); });
-  return [h("h1", {}, "내 글 확인"), h("p", { class: "sub" }, "글을 쓸 때 정한 비밀번호를 입력하면 승인 여부 확인, 수정, 삭제를 할 수 있습니다."), f];
+  return [h("h1", {}, "내 글 확인"), h("p", { class: "sub" }, "글을 쓸 때 정한 비밀번호를 입력하면 공개 여부 확인, 수정, 삭제를 할 수 있습니다."), f];
 }
 function ownPost(p, pw) {
-  const st = { pending: "승인 대기 중입니다.", approved: "공개된 글입니다.", rejected: "승인되지 않았습니다." }[p.status];
+  const st = { pending: "운영자 확인을 기다리는 중입니다.", approved: "공개된 글입니다.", rejected: "운영자가 공개하지 않은 글입니다." }[p.status];
   const err = h("p", { class: "err", role: "alert" }), save = h("button", { class: "btn" }, "수정 저장"), del = h("button", { type: "button", class: "btn red" }, "글 삭제");
   const body = h("textarea", { name: "body", required: true, minlength: 5, maxlength: 5000 }); body.value = p.body;
   const f = h("form", {}, field("제목", h("input", { name: "title", required: true, minlength: 2, maxlength: 100, value: p.title })), field("내용", body),
-    h("p", { class: "sub" }, "수정하면 다시 승인을 받을 때까지 공개되지 않습니다."), err, h("div", { class: "acts" }, save, del));
+    h("p", { class: "sub" }, "수정한 내용에 따라 운영자 확인 후 공개될 수 있습니다."), err, h("div", { class: "acts" }, save, del));
   f.addEventListener("submit", async e => { e.preventDefault();
-    if (await run(save, err, () => api("board_edit", { p_id: p.id, p_pw: pw, p_title: f.elements.title.value, p_body: body.value })))
-      show(h("h1", {}, "수정했습니다"), h("p", { class: "sub" }, "운영자 승인 후 다시 공개됩니다."), h("div", { class: "acts" }, h("a", { class: "btn", href: "#/" }, "목록으로"))); });
+    const r = await run(save, err, () => api("board_edit", { p_id: p.id, p_pw: pw, p_title: f.elements.title.value, p_body: body.value }));
+    if (r) show(h("h1", {}, "수정했습니다"), h("p", { class: "sub" }, r.status === "approved" ? "수정한 글이 공개되었습니다." : "운영자 확인 후 공개됩니다."), h("div", { class: "acts" }, h("a", { class: "btn", href: "#/" }, "목록으로"))); });
   del.addEventListener("click", async () => { if (!confirm("글과 댓글이 모두 삭제되며 되돌릴 수 없습니다. 삭제할까요?")) return;
     if (await run(del, err, () => api("board_delete", { p_kind: "post", p_id: p.id, p_pw: pw })))
       show(h("h1", {}, "삭제했습니다"), h("div", { class: "acts" }, h("a", { class: "btn", href: "#/" }, "목록으로"))); });
   return [h("h1", {}, "내 글 " + p.id + "번"), h("p", { class: "sub" }, st + (p.reason ? " 사유: " + p.reason : "")), f];
 }
+const nav = document.querySelector(".site nav"), on = nav.querySelector(".on");
+nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
 addEventListener("hashchange", route); route();
 </script></body></html>

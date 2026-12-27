@@ -34,3 +34,8 @@ textarea{min-height:220px;resize:vertical}.short textarea{min-height:90px}
 .hp{position:absolute;left:-9999px;height:0;overflow:hidden}
 footer{border-top:1px solid rgba(27,50,39,.16);padding:24px 0 40px;font-size:12.5px;color:#5C6D61}
 @media(max-width:520px){.row .t{flex-basis:100%}}body{word-break:keep-all}
+.site .logo span{display:flex;flex-direction:column;line-height:1.1}.site .logo small{font-size:10.5px;color:#54685B;white-space:nowrap}
+.site nav{margin-left:auto;gap:clamp(10px,2vw,28px)}.site nav .on{color:#3F6B47;font-weight:700}
+.give{background:#3F6B47;color:#F7F6F1;font-size:14px;font-weight:500;padding:9px 16px;line-height:1.5;white-space:nowrap}.give:hover{background:#2E5236;color:#F7F6F1}
+@media(max-width:940px){.site .wrap{height:auto;flex-wrap:wrap;gap:0 12px;padding-top:10px}.site nav{order:3;flex:1 0 100%;margin:0;gap:20px;overflow-x:auto;padding:10px 0;scrollbar-width:none}.site nav::-webkit-scrollbar{display:none}}
+@media(max-width:480px){.site .wrap{gap:0 8px}.give{font-size:12.5px;padding:8px 9px}.site .logo{gap:7px}.site .logo b{font-size:15px}}
