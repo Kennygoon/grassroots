@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>게시판 관리</title>
+<link rel="icon" href="assets/logo-mark.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="board.css"></head><body>
+<header><div class="wrap"><a class="logo" href="./"><img src="assets/logo-mark.png" alt=""><b>게시판 관리</b></a>
+<nav><a href="board.html">자유게시판</a><a href="#" id="out" hidden>로그아웃</a></nav></div></header>
+<main><div class="wrap" id="app"></div></main>
+<script src="board.js"></script>
+<script>
+const app = document.getElementById("app"), out = document.getElementById("out"), KEY = "board_admin";
+let token = null, tab = "pending"; try { token = sessionStorage.getItem(KEY); } catch (e) {}
+const TABS = { pending: "승인 대기", approved: "공개", rejected: "반려" };
+function setToken(t) { token = t; try { t ? sessionStorage.setItem(KEY, t) : sessionStorage.removeItem(KEY); } catch (e) {} }
+function login(msg) {
+  out.hidden = true;
+  const err = h("p", { class: "err", role: "alert" }, msg || ""), btn = h("button", { class: "btn" }, "로그인");
+  const f = h("form", { style: "max-width:400px" }, h("label", {}, "이메일", h("input", { name: "email", type: "email", required: true, autocomplete: "username" })),
+    h("label", {}, "비밀번호", h("input", { name: "pw", type: "password", required: true, autocomplete: "current-password" })), err, h("div", { class: "acts" }, btn));
+  f.addEventListener("submit", async e => { e.preventDefault();
+    const r = await run(btn, err, async () => {
+      const q = await fetch(BOARD_URL + "/auth/v1/token?grant_type=password", { method: "POST", headers: { apikey: BOARD_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ email: f.elements.email.value.trim(), password: f.elements.pw.value }) });
+      if (q.status === 429) return { ok: false, error: "로그인을 여러 번 시도했습니다. 잠시 후 다시 해 주세요." };
+      if (!q.ok) return { ok: false, error: "이메일 또는 비밀번호가 맞지 않습니다." };
+      return q.json(); });
+    if (r) { setToken(r.access_token); load(); } });
+  app.replaceChildren(h("h1", {}, "관리자 로그인"), f);
+}
+window.onExpired = () => { setToken(null); login("로그인 시간이 지났습니다. 다시 로그인해 주세요."); };
+let turn = 0;
+async function load() {
+  const my = ++turn; let d;
+  try { d = await api("board_admin_list", { p_status: tab }, token); }
+  catch (e) { if (my !== turn) return; if (e.status === 401 || e.status === 403) return window.onExpired(); return app.replaceChildren(h("p", { class: "err" }, e.status ? e.message : "연결하지 못했습니다."), h("button", { class: "btn line", onclick: load }, "다시 시도")); }
+  if (my !== turn) return;
+  if (!d.ok) { setToken(null); return login(d.error); }
+  out.hidden = false;
+  app.replaceChildren(h("div", { class: "top" }, h("h1", {}, "글·댓글 승인"), h("button", { class: "btn line sm", onclick: load }, "새로고침")),
+    h("div", { class: "acts" }, Object.entries(TABS).map(([k, n]) => h("button", { class: "btn sm" + (k === tab ? "" : " line"), "aria-pressed": String(k === tab), onclick: () => { tab = k; load(); } }, n + " " + d.counts[k]))),
+    h("div", { class: "list" }, d.items.length ? d.items.map(item) : h("p", { class: "meta", style: "padding:28px 0" }, "해당하는 글이 없습니다.")),
+    d.items.length >= 200 ? h("p", { class: "meta" }, "최근 200건까지만 표시합니다.") : "");
+}
+function item(i) {
+  const err = h("p", { class: "err", role: "alert" }), args = { p_kind: i.kind, p_id: i.id };
+  const set = (status, reason) => async e => { if (await run(e.currentTarget, err, () => api("board_admin_set", { ...args, p_status: status, p_reason: reason ? reason() : null, p_seen: i.updated_at }, token))) load(); };
+  const why = h("input", { placeholder: "반려 사유 (작성자에게 표시, 선택)", maxlength: 300, "aria-label": "반려 사유" });
+  return h("div", { class: "cm" },
+    h("div", { class: "acts", style: "margin:0 0 6px" }, h("span", { class: "tag" }, i.kind === "post" ? "글 " + i.id + "번" : "댓글"), h("span", { class: "meta" }, i.nickname + " · " + day(i.created_at, true))),
+    h("strong", {}, i.kind === "post" ? i.title : "원글: " + i.title), h("p", { class: "x" }, i.body), i.reason ? h("p", { class: "meta" }, "반려 사유: " + i.reason) : null,
+    i.status !== "rejected" ? h("div", { style: "max-width:460px" }, why) : null, err,
+    h("div", { class: "acts" }, i.status !== "approved" ? h("button", { class: "btn sm", onclick: set("approved") }, "승인") : null,
+      i.status !== "rejected" ? h("button", { class: "btn line sm", onclick: set("rejected", () => why.value) }, i.status === "approved" ? "공개 중단" : "반려") : null,
+      h("button", { class: "btn red sm", onclick: async e => { const b = e.currentTarget; if (confirm(i.kind === "post" ? "글과 댓글을 완전히 삭제할까요? 되돌릴 수 없습니다." : "댓글을 완전히 삭제할까요? 되돌릴 수 없습니다.") && await run(b, err, () => api("board_admin_delete", args, token))) load(); } }, "삭제")));
+}
+out.addEventListener("click", async e => { e.preventDefault(); const t = token; turn++; setToken(null); login();
+  try { await fetch(BOARD_URL + "/auth/v1/logout", { method: "POST", headers: { apikey: BOARD_KEY, Authorization: "Bearer " + t } }); } catch (x) {} });
+token ? load() : login();
+</script></body></html>
